@@ -1,0 +1,58 @@
+# NLLB-200 multi-direction GENERAL-domain adaptation (stage 1 of 2). 1 seed.
+#
+# Stage 1 of the trilingual af<->en<->st plan: adapt NLLB on general-domain
+# parallel text in all four directions, producing a checkpoint that stage 2
+# (multiling_v2.txt) warm-starts from and fine-tunes on child speech.
+#
+#     sot_Latn->eng_Latn   55,000   Autshumato EN-ST (SA government)
+#     eng_Latn->sot_Latn   55,000   reversed
+#     afr_Latn->eng_Latn   54,541   Autshumato EN-AF (SA government, web)
+#     eng_Latn->afr_Latn   54,541   reversed
+#     total               219,082   data/multiling_general
+#
+# ONE SEED, NOT THREE, and deliberately so. This stage produces an intermediate
+# checkpoint, not a reported result. Seed variance is measured where it is
+# reported -- stage 2 -- and spending 3x the GPU time here to put error bars on a
+# number nobody quotes is waste. This mirrors adapt_seq, where the adult
+# stage is paid once and the child stage carries the seeds.
+#
+# THE SESOTHO SIDE IS CAPPED AT 55,000 of 167,005 available pairs, so the two
+# languages contribute comparable volume (55.0k vs 54.5k). Uncapped, Sesotho
+# would be 3x the Afrikaans and the "multilingual" model would mostly be a
+# Sesotho model. The cap costs little: earlier runs established that adult Sesotho text
+# is worth less per word than child text, so the discarded pairs are the least
+# valuable data in the project.
+#
+# EN-AF DATA QUALITY -- READ BEFORE REUSING THE RAW FILES. The Autshumato EN-AF
+# release advertises 421,318 sentences but is scraped government web content:
+# 86.5% are exact duplicates of page furniture ("|" x43,742, "=====" x17,459,
+# "Kontak"/"Contact" x8,659). scripts/prepare_autshumato.py dedups and length/
+# ratio-filters it down to 55,654 real pairs (54,541 train). Training on the raw
+# file would spend most updates learning to translate table separators.
+# Licence: CC BY-NC-SA 2.5 SA -- non-commercial, attribute CTexT (NWU) and DAC.
+#
+# Median source length is 10 words (EN-AF) against 20 (EN-ST), so the two
+# government corpora are NOT a matched pair; the Afrikaans side is chattier web
+# text. Say so before comparing per-language adaptation directly.
+#
+# EVALUATION IS THE TARGET TASK, single-direction. val/test are copied verbatim
+# from data/ (Sesotho child, sot_Latn->eng_Latn) so model selection tracks what
+# the project actually measures, and the checkpoint handed to stage 2 is the one
+# that was best for child translation rather than best on average.
+#
+# REQUIRES MULTILINGUAL=1 and weights cached in /scratch/$USER/hf_cache.
+# LR 3e-4, measured (probe 2026-08-10: 5e-5 -> 57.97, 1e-4 -> 59.95, 3e-4 -> 61.67).
+#
+# Cost: 219k pairs is ~3.5x the single-direction in-domain corpus, which took
+# ~2h/seed on an L40S -- so budget ~7h. Fits one 12h allocation with margin, but
+# it will NOT self-requeue if it overruns.
+#
+# Submit:
+#   sbatch \
+#     --export=ALL,MANIFEST=hpc/uct/manifests/multiling_general.txt,EVAL_DATA=data/multiling_general,NUM_BEAMS=4,MULTILINGUAL=1 \
+#     hpc/uct/submit_multi.slurm
+#
+# NOTE (Windows): dos2unix this file AND submit_multi.slurm before submitting.
+#
+# MODEL|CONDITION|TRAIN_DATA|RUN_TAG|SEED|LEARNING_RATE|LABEL_SMOOTHING|MODEL_SLUG
+facebook/nllb-200-distilled-600M|multiling-general|data/multiling_general|seed42|42|3e-4|0.0|

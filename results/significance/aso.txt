@@ -1,0 +1,37 @@
+loading predictions...
+  loaded afri_adapt       3 seeds
+  loaded afri_indom       3 seeds
+  loaded byt5_indom       3 seeds
+  loaded nllb_indom       3 seeds
+  loaded nllb_child4      3 seeds
+  loaded nllb_adapt4      3 seeds
+  loaded afri_tagged      3 seeds
+  loaded afri_untagged    3 seeds
+  3478 sentences
+
+NOTE: ASO is recommended at n >= 5 scores per system; this study has 3.
+      Treat eps_min as corroboration of the power analysis, not as a test.
+
+wrote results\significance\aso.csv
+Almost Stochastic Order, alpha=0.05, 5000 bootstrap samples, n=3 scores per system
+
+comparison                   delta     eps  eps_min  eps_min rev  reading             
+------------------------------------------------------------------------------------------
+AfriByT5 - NLLB-200          +1.28   0.000    0.000        1.000  A better (strong)   
+child 4-dir - NLLB-200       -0.48   1.000    1.000        0.152  B better (strong)   
+adult->child - NLLB-200      +0.50   0.004    0.506        1.000  no claim            
+adapt - in-domain            +0.30   0.000    0.627        1.000  no claim            
+AfriByT5 - ByT5              +0.15   0.000    0.708        1.000  no claim            
+tagged - untagged            +0.10   0.003    0.674        1.000  no claim            
+
+  eps      = violation ratio, the share of the squared quantile gap
+             running against A. 0 = A dominates, 1 = B dominates.
+  eps_min  = confidence-corrected bound. < 0.5 supports 'A better',
+             < 0.2 is the threshold for a strong claim.
+  A bound above 0.5 means 'A better' cannot be claimed -- it does NOT
+  mean B is better; that needs the reverse bound below 0.5 on its own.
+  some claim supported: AfriByT5 - NLLB-200, child 4-dir - NLLB-200
+  no claim either way:  4/6
+  NOTE n=3 < 5: eps_min is loose. Corroboration, not a test.
+
+VERIFY grid vs exact piecewise integral: max |difference| = 1.77e-07  PASS

@@ -1,0 +1,154 @@
+#!/bin/bash
+# =============================================================================
+# CHPC Lengau (lengau.chpc.ac.za) PBS Pro script -- ByT5-base Sesotho->English
+# Full training run: scripts/train.py then scripts/evaluate.py
+#
+# This targets the NATIONAL CHPC (PBS Pro). The UCT cluster uses SLURM -- see
+# ../hpc/uct/submit_byt5.slurm. The two are NOT interchangeable.
+#
+# Resubmit this script until training reports completion: train.py auto-resumes
+# from the highest-numbered checkpoint in the output directory.
+#
+# NOTE (Windows users): dos2unix submit_byt5.pbs  before submitting, or expect
+# "bad interpreter" errors from CRLF line endings.
+# =============================================================================
+
+# ----- Job identity -----
+#PBS -N byt5_base_train
+
+# ----- Queue / project -----
+# gpu_1 = 1 GPU node. Set -P to your CHPC project code.
+#PBS -q gpu_1
+#PBS -P YOUR_PROJECT
+
+# ----- Resources -----
+# gpu_1 allows a MAXIMUM of 9 CPUs (CHPC docs). host=gpu2001 is a gpu200x node,
+# pinned for LUSTRE, not memory: the gpu200x family mounts /mnt/lustre and the
+# gpu400x family does not (verified 2026-07-22 by probe job 7346535). PBS
+# cannot select "any gpu200x" -- it can only name a host -- so any live gpu200x
+# works (gpu2001 / gpu2002 / gpu2005); swap the host below if gpu2001 stays busy.
+# The earlier belief that a 32GB V100 was required was WRONG: every V100 here is
+# 16GB (Q-20), and the smoke test (job 7346585) proved byt5-base fits at batch 8
+# on a 16GB gpu2001 card. So the only requirement is "16GB V100 that mounts lustre".
+#PBS -l select=1:host=gpu2001:ncpus=9:ngpus=1
+#PBS -l walltime=12:00:00
+# 12h is the hard cap on every GPU queue. Note the allocation cost formula:
+#   gpu_allocation_used = 40 * runtime * ngpus
+# so wall-clock is charged 40x per GPU -- request only what the job needs.
+
+# ----- Email on abort / begin / end -----
+#PBS -m abe
+#PBS -M you@example.com
+
+# ----- Logs -----
+# Trailing slash => PBS writes <jobname>.o<jobid> / .e<jobid> into this dir, so
+# each job gets its own log instead of overwriting a fixed filename.
+# The directory MUST already exist -- PBS will not create it (same trap as SLURM:
+# the `mkdir -p logs` below runs too late to help the first submission).
+# Home, NOT lustre: if lustre is unmounted these are the only way to find out.
+# /home is NFS and always present. Job output is small; bulk data stays on lustre.
+#PBS -o /home/YOUR_USER/pbs_logs/
+#PBS -e /home/YOUR_USER/pbs_logs/
+
+set -euo pipefail
+
+# PBS's own output staging does not work on this cluster: jobs complete but
+# neither the -o/-e files nor any spooled copy ever appears (verified 2026-07-21
+# against both lustre and home destinations). Redirecting inside the script DOES
+# work, so do that first -- before anything that can fail, or we lose the reason.
+mkdir -p "$HOME/pbs_logs"
+exec > "$HOME/pbs_logs/${PBS_JOBNAME}.${PBS_JOBID}.log" 2>&1
+
+# Fail loudly if lustre is missing. The gpu400x nodes were found on 2026-07-21
+# NOT to mount /mnt/lustre, which made jobs die instantly with no output at all
+# (PBS could not even write its own logs there). Checking first turns a silent
+# vanishing act into a one-line explanation.
+WORKDIR=/mnt/lustre/users/$USER/Translation
+if [ ! -d "$WORKDIR" ]; then
+    echo "FATAL: $WORKDIR not visible from $(hostname)." >&2
+    echo "       /mnt/lustre is not mounted on this compute node." >&2
+    echo "       Resubmit pinned to a gpu200x host, or report to CHPC helpdesk." >&2
+    exit 1
+fi
+cd "$WORKDIR"
+mkdir -p logs
+
+# ----- Software modules -----
+module purge
+module load chpc/python/anaconda/3-2024.10.1   # confirmed 2026-07-21
+
+# Deliberately NOT loading chpc/cuda/11.8. The conda PyTorch wheel ships its own
+# CUDA runtime; loading a system CUDA module prepends its libraries to
+# LD_LIBRARY_PATH where they can shadow the wheel's bundled ones. Only the kernel
+# driver needs to come from the node. Uncomment ONLY if the diagnostics below
+# report no GPU (note: chpc/cuda/11.8 NO LONGER EXISTS -- the module tree now
+# offers 11.2, 11.5.1, 11.6, 12.0 and 12.4):
+# module load chpc/cuda/12.4/12.4
+
+# CRITICAL: module files commonly export PYTHONPATH pointing at a shared,
+# read-only site-packages. It is PREPENDED to sys.path, so it shadows this env's
+# own torch/transformers with whatever the cluster ships. This exact fault cost
+# a day on the UCT cluster (2026-07-21). Clear it unconditionally.
+unset PYTHONPATH
+
+# ----- Python env (a venv, NOT a conda env) -----
+# setup_env.sh builds this with `python -m venv --system-site-packages`. It is a
+# plain venv, so `conda activate` FAILS on it ("EnvironmentLocationNotFound: Not
+# a conda environment", verified on gpu2001 2026-07-22, probe job 7346535) -- and
+# under `set -e` that error kills the job before training. No activation is needed
+# anyway: --system-site-packages bakes the anaconda module's torch into this
+# interpreter, so calling $PY by absolute path is sufficient (the probe imported
+# torch 2.6.0+cu124 with CUDA this way, no activation).
+ENV_PREFIX=/mnt/lustre/users/$USER/envs/byt5
+
+# Call the env interpreter by absolute path rather than trusting PATH: a bare
+# `python` is the shared module install, which has no torch. Fail loudly here
+# instead of confusingly later.
+PY="$ENV_PREFIX/bin/python"
+if [ ! -x "$PY" ]; then
+    echo "ERROR: no interpreter at $PY -- run chpc/setup_env.sh first" >&2
+    exit 1
+fi
+
+# ----- Model: a plain directory on lustre, not a HuggingFace cache -----
+# NOTHING on this cluster can reach the internet -- not even the login node -- so
+# the weights were staged in by chpc/stage_offline.ps1. Passing a filesystem path
+# as MODEL_NAME means no HF cache layout and no TRANSFORMERS_OFFLINE juggling:
+# transformers just loads the directory. train.py derives its output dir from the
+# last path segment, so this still writes to outputs/byt5-base-finetuned/.
+export MODEL_NAME=/mnt/lustre/users/$USER/models/byt5-base
+
+# Belt and braces: if anything does try the Hub, fail fast rather than hang.
+export HF_HOME=/mnt/lustre/users/$USER/hf_cache
+export TRANSFORMERS_OFFLINE=1
+export HF_DATASETS_OFFLINE=1
+
+# ----- Precision (V100) -----
+# Pin fp32 explicitly. The V100 has no native bf16, and torch.cuda.is_bf16_
+# supported() FALSELY returns True on it via emulation -- so train.py's auto path
+# would otherwise run an untested emulated-bf16 job here (finding of
+# 2026-07-22). fp32 is what the smoke test validated, is safe for ByT5 (fp16
+# NaNs this family), and fits a 16GB V100 at batch 8. To trade safety for ~2x
+# speed, set PRECISION=fp16 and watch for NaN loss.
+export PRECISION=fp32
+
+# ----- Diagnostics -----
+echo "Job:         $PBS_JOBNAME ($PBS_JOBID)"
+echo "Host:        $(hostname)"
+echo "Working dir: $(pwd)"
+nvidia-smi || echo "WARNING: nvidia-smi not available"
+
+# V100 is Volta (sm_70) with no native bf16, so train.py selects fp32 here (NOT
+# fp16 -- ByT5 overflows to NaN in fp16), unlike the UCT L40S which uses bf16.
+# NOTE: the `bf16:` field below prints True on the V100 anyway -- that is torch's
+# emulation flag, not hardware support, and is exactly why PRECISION is pinned to
+# fp32 above rather than trusting torch.cuda.is_bf16_supported(). fp32 fits 16GB
+# at batch 8 but is ~2x slower: the 20-epoch run is ~18h > the 12h cap, so expect
+# ONE resubmission -- train.py auto-resumes from the highest checkpoint.
+"$PY" -c 'import torch; print("torch", torch.__version__, "| cuda:", torch.cuda.is_available(), "|", torch.cuda.get_device_name(0) if torch.cuda.is_available() else "NO GPU", "| bf16(emulated flag):", torch.cuda.is_bf16_supported() if torch.cuda.is_available() else False)'
+
+# ----- Run training then evaluation -----
+"$PY" scripts/train.py
+"$PY" scripts/evaluate.py
+
+echo "Done."

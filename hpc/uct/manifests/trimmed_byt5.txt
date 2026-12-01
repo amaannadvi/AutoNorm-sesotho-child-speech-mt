@@ -1,0 +1,23 @@
+# byt5-base on the DE-DUPLICATED CHILDES split (data/childes_trimmed), 3 seeds.
+#
+# Robustness check for the memorisation finding: the frozen split has 23.6%
+# verbatim test-in-train overlap; this one was trimmed to 4.3%, the level the
+# professionally de-duplicated adult Autshumato corpus shows.
+#
+# MUST be submitted with EVAL_DATA=data/childes_trimmed (its own test split) —
+# 90.9% of data/test.st appears in childes_trimmed/train.st, so scoring on data/
+# would be testing on training data. submit_multi.slurm aborts the cell if the
+# override is missing.
+#
+# Decode: NUM_BEAMS=1 (greedy) — the optimum from the 07-28 decode sweep,
+# selected on validation, ~+2.3 chrF over the 4-beam default.
+#
+# Submit:
+#   sbatch --exclude=srvrocgpu014 \
+#     --export=ALL,MANIFEST=hpc/uct/manifests/trimmed_byt5.txt,EVAL_DATA=data/childes_trimmed,NUM_BEAMS=1 \
+#     hpc/uct/submit_multi.slurm
+#
+# MODEL|CONDITION|TRAIN_DATA|RUN_TAG|SEED|LEARNING_RATE|LABEL_SMOOTHING
+google/byt5-base|trimmed|data/childes_trimmed|seed42|42|3e-4|0.0
+google/byt5-base|trimmed|data/childes_trimmed|seed123|123|3e-4|0.0
+google/byt5-base|trimmed|data/childes_trimmed|seed7|7|3e-4|0.0

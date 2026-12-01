@@ -1,0 +1,4 @@
+# afri-byt5-base in-domain (CHILDES), 3 seeds
+masakhane/afri-byt5-base||data|seed42|42|3e-4|0.0
+masakhane/afri-byt5-base||data|seed123|123|3e-4|0.0
+masakhane/afri-byt5-base||data|seed7|7|3e-4|0.0

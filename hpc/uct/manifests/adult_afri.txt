@@ -1,0 +1,2 @@
+# afri-byt5-base adult->child (Autshumato), seed 42
+masakhane/afri-byt5-base|ft-autshumato|data/autshumato|seed42|42|3e-4|0.0

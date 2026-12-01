@@ -1,0 +1,44 @@
+# afri-byt5-base — DOMAIN-TAGGED training on the 75/25 mixture, 3 seeds.
+#
+# Each source sentence is prefixed with its provenance ("child: " / "adult: "),
+# read per line from data/mix_c75a25/train.domain. Decoding always uses the
+# child tag, because child speech is the task. Standard multi-domain NMT tagging
+# (Kobus et al., 2017); byte-level models need no vocabulary change for it.
+#
+# WHY 75/25 AND NOT THE SWEEP WINNER. the design says to tag the best ratio, but the
+# sweep winner is 100/0 (pure child, 63.56 chrF) and at that ratio every pair
+# carries the same tag, so the experiment would be vacuous. 75/25 is the best
+# MIXED ratio (61.99 chrF, 3-seed mean) and therefore the only place a tagging
+# benefit could show up. the design anticipated exactly this substitution.
+#
+# THE COMPARISON IS AGAINST mix_c75a25_afri.txt, NOT against the sweep as a
+# whole: same corpus, same budget, same seeds, same everything except the tag.
+# That is what isolates tagging from mixture. The number to beat is 61.99 chrF.
+#
+# What a result means here. The sweep curve falls monotonically as adult data
+# replaces child data, so adult text is worth less per word than child text.
+# Tagging tests whether that penalty is a REGISTER problem — the model being
+# dragged toward long formal output — or simply the loss of child data. If
+# tagging recovers most of the 1.57 chrF gap to 100/0, it is register; if it
+# recovers little, adult data is just weaker evidence and no amount of
+# conditioning fixes it. Both outcomes are worth reporting.
+#
+# REQUIRES DOMAIN_TAGS=1 in the export. Without it this trains an exact
+# duplicate of the untagged cell and silently wastes the allocation. train.py
+# aborts if the corpus has no train.domain file, and the tokenized-cache
+# fingerprint includes the tagging flag so a tagged run cannot reuse untagged
+# cached data.
+#
+# Cost ~2-2.5h/cell, ~6-7.5h for three seeds — fits one 12h allocation.
+#
+# Submit (note the extra DOMAIN_TAGS=1):
+#   sbatch \
+#     --export=ALL,MANIFEST=hpc/uct/manifests/mix_c75a25_domtag_afri.txt,EVAL_DATA=data/mix_c75a25,NUM_BEAMS=4,DOMAIN_TAGS=1 \
+#     hpc/uct/submit_multi.slurm
+#
+# NOTE (Windows): dos2unix this file AND submit_multi.slurm before submitting.
+#
+# MODEL|CONDITION|TRAIN_DATA|RUN_TAG|SEED|LEARNING_RATE|LABEL_SMOOTHING|MODEL_SLUG
+masakhane/afri-byt5-base|domtag-c75a25|data/mix_c75a25|seed42|42|3e-4|0.0|
+masakhane/afri-byt5-base|domtag-c75a25|data/mix_c75a25|seed123|123|3e-4|0.0|
+masakhane/afri-byt5-base|domtag-c75a25|data/mix_c75a25|seed7|7|3e-4|0.0|

@@ -1,0 +1,25 @@
+group,system,seeds,chrf2,chrf,bleu,nist,meteor,rouge,cider
+Zero-shot (no fine-tuning),AfriByT5,1,2.1412,2.526,0.0059,0.0304,1.8064,0.3678,0.0057
+Zero-shot (no fine-tuning),ByT5,1,4.0284,4.9578,0.0088,0.0323,1.1355,1.295,0.0043
+Zero-shot (no fine-tuning),NLLB-200,1,26.7241,28.093,7.4086,2.1646,21.6561,36.0999,0.6166
+Child-only (in-domain),AfriByT5,3,62.6785,63.5665,45.2408,8.1005,64.7002,74.1469,4.0462
+Child-only (in-domain),ByT5,3,62.5146,63.4112,45.0387,8.0941,64.3798,73.8768,4.0235
+Child-only (in-domain),NLLB-200,3,61.3599,62.2823,43.5499,7.803,63.2063,72.8046,3.9296
+Adult-only (full Autshumato),AfriByT5,3,24.827,26.287,6.3846,2.1319,25.5234,30.3519,0.7952
+Adult-only (full Autshumato),ByT5,3,24.1281,25.703,5.4846,1.9695,24.7677,29.6524,0.7277
+Sequential adaptation (adult$\rightarrow$child),AfriByT5,3,62.9846,63.8712,45.4862,8.1389,64.9469,74.3943,4.0648
+Sequential adaptation (adult$\rightarrow$child),ByT5,3,62.4643,63.3699,44.5398,8.0415,64.5262,73.8716,4.0082
+Augmented (length-filtered adult),AfriByT5,3,62.5873,63.4677,44.9088,8.0811,64.759,74.1345,4.0362
+Augmented (length-filtered adult),ByT5,3,62.5575,63.4499,44.6547,8.0354,64.7338,74.1913,4.021
+"Fixed-budget mixture, child:adult by words",AfriByT5 75/25,3,61.1069,61.9928,43.4015,7.8807,63.374,72.9316,3.9027
+"Fixed-budget mixture, child:adult by words",AfriByT5 50/50,3,59.5092,60.443,41.3694,7.6189,62.0323,71.5404,3.7438
+"Fixed-budget mixture, child:adult by words",AfriByT5 25/75,3,56.4819,57.3699,36.9099,7.1301,59.7126,69.4541,3.4468
+"Fixed-budget mixture, child:adult by words",AfriByT5 0/100,3,21.16,22.5541,4.0691,1.7119,22.5998,28.6439,0.6172
+"Fixed-budget mixture, child:adult by words",ByT5 75/25,3,60.8701,61.7379,42.867,7.8224,63.2933,72.828,3.8768
+"Fixed-budget mixture, child:adult by words",ByT5 50/50,3,59.1657,60.0805,40.9999,7.6084,61.6116,71.3517,3.7039
+"Fixed-budget mixture, child:adult by words",ByT5 25/75,3,56.1863,57.0758,37.1501,7.0967,59.4123,69.1888,3.4507
+"Fixed-budget mixture, child:adult by words",ByT5 0/100,3,21.2382,22.7763,3.8108,1.7531,21.3032,26.9245,0.5774
+Domain-tagged mixture,AfriByT5 75/25 tagged,3,61.1753,62.0918,43.236,7.856,63.4645,72.9782,3.9093
+Multi-direction NLLB-200 (af$\leftrightarrow$en$\leftrightarrow$st),Adult 4-dir (stage 1),1,23.3821,24.8156,6.779,2.1148,25.0938,31.8467,0.8142
+Multi-direction NLLB-200 (af$\leftrightarrow$en$\leftrightarrow$st),Child 4-dir (control),3,60.9169,61.7969,43.5352,7.8303,62.9485,72.6393,3.9039
+Multi-direction NLLB-200 (af$\leftrightarrow$en$\leftrightarrow$st),Adult$\rightarrow$child 4-dir,3,61.9074,62.7812,44.8273,7.944,63.7475,73.1546,3.9942

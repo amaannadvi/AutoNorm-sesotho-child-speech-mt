@@ -1,0 +1,117 @@
+#!/bin/bash
+# =============================================================================
+# CHPC Lengau (lengau.chpc.ac.za) PBS Pro script -- ByT5-base ADULT->CHILD
+# Autshumato-transfer run: train on the adult EN-ST parallel corpus
+# (data/autshumato, 167k pairs), then evaluate on the CHILDES child test set.
+#
+# Identical to submit_byt5.pbs (fp32, gpu2001, 20 epochs) EXCEPT the training
+# corpus: DATA_DIR=data/autshumato for train.py, DATA_DIR=data (CHILDES) for
+# evaluate.py, and CONDITION=ft-autshumato so outputs/results do not collide
+# with the in-domain byt5-base run. This is the RQ3 adult->child transfer cell.
+#
+# Autshumato is 2.7x larger than CHILDES, so at 20 epochs expect SEVERAL
+# 12h resubmissions -- train.py auto-resumes from the highest checkpoint.
+# NOTE (Windows): dos2unix submit_byt5_autshumato.pbs before submitting.
+# =============================================================================
+
+# ----- Job identity -----
+#PBS -N byt5_base_adult
+
+# ----- Queue / project -----
+#PBS -q gpu_1
+#PBS -P YOUR_PROJECT
+
+# ----- Resources (see submit_byt5.pbs for full rationale) -----
+#PBS -l select=1:host=gpu2001:ncpus=9:ngpus=1
+#PBS -l walltime=12:00:00
+
+# ----- Email on abort / begin / end -----
+#PBS -m abe
+#PBS -M you@example.com
+
+# ----- Logs (home, not lustre; dir must pre-exist) -----
+#PBS -o /home/YOUR_USER/pbs_logs/
+#PBS -e /home/YOUR_USER/pbs_logs/
+
+set -euo pipefail
+
+# PBS output staging is broken on this cluster; redirect inside the script first.
+mkdir -p "$HOME/pbs_logs"
+exec > "$HOME/pbs_logs/${PBS_JOBNAME}.${PBS_JOBID}.log" 2>&1
+
+WORKDIR=/mnt/lustre/users/$USER/Translation
+if [ ! -d "$WORKDIR" ]; then
+    echo "FATAL: $WORKDIR not visible from $(hostname)." >&2
+    echo "       /mnt/lustre is not mounted on this compute node." >&2
+    echo "       Resubmit pinned to a gpu200x host, or report to CHPC helpdesk." >&2
+    exit 1
+fi
+cd "$WORKDIR"
+mkdir -p logs
+
+# ----- Software modules -----
+module purge
+module load chpc/python/anaconda/3-2024.10.1
+
+# CUDA comes from the wheel, not a module; clear PYTHONPATH (see submit_byt5.pbs).
+unset PYTHONPATH
+
+# ----- Python env (a venv, NOT conda -- do not `conda activate` it) -----
+ENV_PREFIX=/mnt/lustre/users/$USER/envs/byt5
+PY="$ENV_PREFIX/bin/python"
+if [ ! -x "$PY" ]; then
+    echo "ERROR: no interpreter at $PY -- run chpc/setup_env.sh first" >&2
+    exit 1
+fi
+
+# ----- Model: staged directory on lustre (offline; no internet on the cluster) -----
+export MODEL_NAME=/mnt/lustre/users/$USER/models/byt5-base
+if [ ! -d "$MODEL_NAME" ]; then
+    echo "ERROR: $MODEL_NAME not staged. Run chpc/stage_offline.ps1 -Model google/byt5-base first." >&2
+    exit 1
+fi
+
+export HF_HOME=/mnt/lustre/users/$USER/hf_cache
+export TRANSFORMERS_OFFLINE=1
+export HF_DATASETS_OFFLINE=1
+
+# ----- Precision (V100 has no native bf16; fp16 NaNs ByT5) -----
+export PRECISION=fp32
+
+# ----- Condition tag: separates adult outputs/results from the in-domain run -----
+# train.py  -> outputs/byt5-base-ft-autshumato/{checkpoint-*,best}
+# evaluate.py -> results/test_predictions_byt5-base_ft-autshumato.txt
+export CONDITION=ft-autshumato
+
+# ----- Memory: adult corpus is LONG text -> OOM at the in-domain batch 8 -----
+# The Autshumato corpus is long formal government/policy text, so byte-level
+# sequences reach MAX_INPUT_LEN/MAX_TARGET_LEN (256) -- unlike short CHILDES
+# child speech. At the in-domain default batch 8 this OOMs a 16GB V100 (killed
+# jobs 7349309/7349310 ~20 min into epoch 1). Halve the micro-batch and double
+# accumulation so the EFFECTIVE batch stays 32 (the LR was tuned for 32); shrink
+# the eval batch because epoch-end generation runs beam search on long Autshumato
+# val sequences. expandable_segments reclaims the ~1GB of reserved-but-unallocated
+# fragmentation the OOM reported.
+export TRAIN_BATCH_SIZE=4
+export GRAD_ACCUM=8
+export EVAL_BATCH_SIZE=2
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+
+# ----- Diagnostics -----
+echo "Job:         $PBS_JOBNAME ($PBS_JOBID)"
+echo "Host:        $(hostname)"
+echo "Working dir: $(pwd)"
+echo "Model:       $MODEL_NAME"
+echo "Condition:   $CONDITION (train on data/autshumato, eval on data/ CHILDES)"
+nvidia-smi || echo "WARNING: nvidia-smi not available"
+"$PY" -c 'import torch; print("torch", torch.__version__, "| cuda:", torch.cuda.is_available(), "|", torch.cuda.get_device_name(0) if torch.cuda.is_available() else "NO GPU")'
+
+# ----- Train on the ADULT corpus, then evaluate on the CHILD test set -----
+# DATA_DIR is set PER COMMAND: train.py reads train/val from data/autshumato,
+# evaluate.py reads test.* from data/ (CHILDES). This mirrors run_condition.ps1,
+# which flips DATA_DIR between the two stages -- the shared CHILDES exam is what
+# makes the adult vs in-domain comparison clean.
+DATA_DIR=data/autshumato "$PY" scripts/train.py
+DATA_DIR=data            "$PY" scripts/evaluate.py
+
+echo "Done."

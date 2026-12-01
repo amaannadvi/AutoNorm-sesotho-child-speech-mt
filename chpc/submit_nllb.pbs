@@ -1,0 +1,145 @@
+#!/bin/bash
+# =============================================================================
+# CHPC Lengau (lengau.chpc.ac.za) PBS FULL RUN -- NLLB-200 Sesotho->English,
+# in-domain (CHILDES) fine-tuning.
+#
+# RUN chpc/submit_nllb_smoke.pbs FIRST. This is the first model family in the
+# project that is not a T5, and the smoke test is what proves the language-token
+# path works before 12 hours of GPU time is spent on it.
+#
+# ONE SEED PER JOB. The UCT side runs 3 seeds in one allocation via
+# submit_multi.slurm; CHPC has no equivalent multi-cell runner and inventing one
+# here would duplicate that machinery on a cluster that does not need it. Submit
+# this script three times instead:
+#
+#   qsub -v SEED=42,RUN_TAG=seed42   chpc/submit_nllb.pbs
+#   qsub -v SEED=123,RUN_TAG=seed123 chpc/submit_nllb.pbs
+#   qsub -v SEED=7,RUN_TAG=seed7     chpc/submit_nllb.pbs
+#
+# Each writes its own outputs/nllb-200-distilled-600M-finetuned-<tag>/ and its
+# own results/test_predictions_nllb-200-distilled-600M-<tag>.txt, so the three
+# never collide and any one can be resubmitted alone.
+#
+# Prerequisite -- weights staged from a machine with internet:
+#     powershell -File chpc/stage_offline.ps1 -Model facebook/nllb-200-distilled-600M
+#
+# NOTE (Windows users): dos2unix chpc/submit_nllb.pbs  before submitting.
+# =============================================================================
+
+# ----- Job identity -----
+#PBS -N nllb_train
+
+# ----- Queue / project -----
+#PBS -q gpu_1
+#PBS -P YOUR_PROJECT
+
+# ----- Resources -----
+# Pinned to gpu2001 for the same reason as submit_byt5.pbs: the gpu400x nodes do
+# not mount /mnt/lustre, which kills jobs with no output at all. gpu_1 caps
+# ncpus at 9.
+#PBS -l select=1:host=gpu2001:ncpus=9:ngpus=1
+#PBS -l walltime=12:00:00
+
+# ----- Email on abort / begin / end -----
+#PBS -m abe
+#PBS -M you@example.com
+
+# ----- Logs (directory must already exist -- PBS will not create it) -----
+#PBS -o /home/YOUR_USER/pbs_logs/
+#PBS -e /home/YOUR_USER/pbs_logs/
+
+set -euo pipefail
+
+# PBS output staging does not work on this cluster (verified 2026-07-21).
+# Redirect inside the script, before anything that can fail.
+mkdir -p "$HOME/pbs_logs"
+exec > "$HOME/pbs_logs/${PBS_JOBNAME}.${PBS_JOBID}.log" 2>&1
+
+WORKDIR=/mnt/lustre/users/$USER/Translation
+if [ ! -d "$WORKDIR" ]; then
+    echo "FATAL: $WORKDIR not visible from $(hostname)." >&2
+    echo "       /mnt/lustre is not mounted on this compute node." >&2
+    exit 1
+fi
+cd "$WORKDIR"
+mkdir -p logs
+
+# ----- Software modules -----
+module purge
+module load chpc/python/anaconda/3-2024.10.1   # confirmed 2026-07-21
+unset PYTHONPATH                               # see submit_byt5.pbs
+
+# ----- Python env (a venv, NOT a conda env) -----
+ENV_PREFIX=/mnt/lustre/users/$USER/envs/byt5
+PY="$ENV_PREFIX/bin/python"
+if [ ! -x "$PY" ]; then
+    echo "ERROR: no interpreter at $PY -- run chpc/setup_env.sh first" >&2
+    exit 1
+fi
+
+# ----- Model: staged plain directory -----
+# The last path segment must keep "nllb" in it: train.py and evaluate.py detect
+# the NLLB code path from the model path, and MODEL_SLUG derives from the same
+# segment. Renaming this directory silently reverts the job to T5 behaviour --
+# it would train on prefixed input with no language token and no forced target.
+export MODEL_NAME=/mnt/lustre/users/$USER/models/nllb-200-distilled-600M
+if [ ! -f "$MODEL_NAME/config.json" ]; then
+    echo "FATAL: no staged model at $MODEL_NAME" >&2
+    echo "       powershell -File chpc/stage_offline.ps1 -Model facebook/nllb-200-distilled-600M" >&2
+    exit 1
+fi
+
+export HF_HOME=/mnt/lustre/users/$USER/hf_cache
+export TRANSFORMERS_OFFLINE=1
+export HF_DATASETS_OFFLINE=1
+
+# ----- Seed / run tag (passed with qsub -v; defaults keep a bare qsub working) -----
+export SEED="${SEED:-42}"
+export RUN_TAG="${RUN_TAG:-seed42}"
+
+# ----- Training data: in-domain CHILDES only -----
+# NLLB is NOT part of the mixture sweep. This cell exists to compare a subword
+# model against byt5-base 63.41 / afri-byt5-base 63.56 chrF on the SAME frozen
+# child split, so it must train on the same `data/` the baselines used.
+export DATA_DIR=data
+
+# ----- Learning rate -----
+# 1e-4, NOT ByT5's 3e-4. NLLB is an already-trained NMT model and fine-tuning it
+# at ByT5's rate risks washing out the Sesotho-English ability that is the whole
+# reason for choosing it. The plan calls for a 1-seed probe over {5e-5, 1e-4,
+# 3e-4} before committing all three seeds -- run that by submitting this script
+# with LEARNING_RATE overridden and RUN_TAG set accordingly, e.g.
+#   qsub -v SEED=42,RUN_TAG=lr5e-5,LEARNING_RATE=5e-5 chpc/submit_nllb.pbs
+export LEARNING_RATE="${LEARNING_RATE:-1e-4}"
+
+# ----- Precision (V100) -----
+# fp32: the V100 has no native bf16 and torch.cuda.is_bf16_supported() falsely
+# returns True on it via emulation, so the auto path would run an untested
+# emulated-bf16 job. fp16 may be a safe ~2x speedup for NLLB (the NaN issue that
+# rules it out for ByT5 is specific to that family) but is UNTESTED here.
+export PRECISION=fp32
+
+# ----- Diagnostics -----
+echo "Job:         $PBS_JOBNAME ($PBS_JOBID)"
+echo "Host:        $(hostname)"
+echo "Working dir: $(pwd)"
+echo "Model:       $MODEL_NAME"
+echo "Seed:        $SEED   run_tag=$RUN_TAG   lr=$LEARNING_RATE"
+nvidia-smi || echo "WARNING: nvidia-smi not available"
+
+"$PY" -c 'import torch; print("torch", torch.__version__, "| cuda:", torch.cuda.is_available(), "|", torch.cuda.get_device_name(0) if torch.cuda.is_available() else "NO GPU")'
+
+# ----- Run training then evaluation -----
+# train.py auto-resumes from the highest checkpoint, so if this run hits
+# the 12h cap, resubmitting the identical command continues it. Unlike the UCT
+# multi-job there is no self-resubmission here -- and note that the UCT chain
+# does not survive a walltime kill either, so
+# manual resubmission is the expected path on both clusters.
+"$PY" scripts/train.py
+"$PY" scripts/evaluate.py
+
+echo "Done."
+echo "CHECK: the log must contain 'NLLB mode: sot_Latn -> eng_Latn' and the"
+echo "       predictions in results/ must be ENGLISH. Non-English output means"
+echo "       the forced target language did not take effect -- do not report a"
+echo "       score from such a run."

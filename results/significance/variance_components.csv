@@ -1,0 +1,7 @@
+comparison,key,sd_seed,sd_test,var_seed,var_test,seed_share_of_var,sd_ratio_seed_over_test
+AfriByT5 - NLLB-200,afri_vs_nllb,0.767,0.419,0.5889,0.1754,0.771,1.83
+child 4-dir - NLLB-200,child4_vs_nllb,0.544,0.4,0.2957,0.1603,0.648,1.36
+adult->child - NLLB-200,adapt4_vs_nllb,1.153,0.395,1.3304,0.1557,0.895,2.92
+adapt - in-domain,adapt_vs_indom,0.944,0.377,0.891,0.1425,0.862,2.5
+AfriByT5 - ByT5,afri_vs_byt5,0.611,0.37,0.3727,0.1367,0.732,1.65
+tagged - untagged,tagged_vs_untagged,0.491,0.358,0.2416,0.1282,0.653,1.37

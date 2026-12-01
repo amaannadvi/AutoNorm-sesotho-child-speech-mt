@@ -1,0 +1,17 @@
+# Pinned to the versions this project is known to run on -- the local dev venv,
+# where training and evaluation have actually been exercised. The previous
+# open-ended ranges resolved to different versions locally vs on the cluster,
+# which is how a torch 2.5.1 / transformers 5.14 combination reached the cluster
+# and broke model loading outright.
+#
+# torch is NOT listed here: it needs a CUDA-specific index URL and is installed
+# separately by hpc/uct/setup_env.sh. It must be >= 2.6 for transformers 5.x to
+# load .bin checkpoints (CVE-2025-32434); this project uses 2.7.1.
+transformers==5.9.0
+datasets==4.8.5
+accelerate==1.13.0
+sentencepiece>=0.2.0
+sacrebleu==2.6.0
+numpy==2.4.6
+pandas>=2.0.0
+tensorboard>=2.15.0

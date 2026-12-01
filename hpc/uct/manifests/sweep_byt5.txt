@@ -1,0 +1,5 @@
+# byt5-base in-domain HP sweep (seed 42): LR 1e-4, LR 1e-3, label-smoothing 0.1
+# (baseline lr 3e-4 / ls 0.0 is already covered by indomain_byt5 seed42)
+google/byt5-base||data|lr1e-4|42|1e-4|0.0
+google/byt5-base||data|lr1e-3|42|1e-3|0.0
+google/byt5-base||data|ls0.1|42|3e-4|0.1

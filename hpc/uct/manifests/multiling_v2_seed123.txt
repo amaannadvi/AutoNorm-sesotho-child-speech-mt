@@ -1,0 +1,34 @@
+# NLLB-200 trilingual STAGE 2 — warm-start from general, fine-tune on child data.
+#
+# Continues from outputs/nllb-200-distilled-600M-multiling-general-seed42/best
+# (stage 1, job 1238826) and fine-tunes on data/multiling_v1: Sesotho child
+# speech st<->en plus Afrikaans child-DIRECTED speech af<->en, 153,460 pairs.
+#
+# WHY WARM-START FROM A CHECKPOINT THAT SCORED WORSE THAN ZERO-SHOT. Stage 1
+# reached only 24.82 chrF on child Sesotho, below stock NLLB at 28.09 — general
+# government text in both languages actively degrades child translation. That is
+# NOT a reason to abandon it. The exact same pattern holds for ByT5: adult-only
+# training scores 24-27 chrF standalone, yet warm-starting from it and fine-
+# tuning on child data gives afri-byt5-base 63.87, the best Sesotho result in the
+# project and above in-domain-only (63.56). A poor standalone checkpoint can
+# still be a better INITIALISATION. That is what this run tests for NLLB.
+#
+# ONE SEED PER JOB. 153,460 pairs runs ~7h/seed; three seeds in one allocation
+# would exceed the 12h walltime, and a job that overruns does NOT self-requeue.
+# Separate jobs also parallelise under the 2-GPU
+# QOS cap instead of serialising inside one allocation.
+#
+# Field 8 (MODEL_SLUG) is REQUIRED: MODEL is a local path ending in /best, whose
+# last component is not a usable run name.
+#
+# Compare against: multiling_v1 single-stage (job 1238827, same child corpus, no
+# general stage) to isolate what stage 1 contributed; and NLLB in-domain 62.28
+# chrF (3-seed mean) for whether Afrikaans helps at all.
+#
+# REQUIRES MULTILINGUAL=1.
+#
+# Submit:
+#   sbatch --export=ALL,MANIFEST=hpc/uct/manifests/multiling_v2_seed123.txt,EVAL_DATA=data/multiling_v1,NUM_BEAMS=4,MULTILINGUAL=1 #     hpc/uct/submit_multi.slurm
+#
+# MODEL|CONDITION|TRAIN_DATA|RUN_TAG|SEED|LEARNING_RATE|LABEL_SMOOTHING|MODEL_SLUG
+outputs/nllb-200-distilled-600M-multiling-general-seed42/best|multiling-v2|data/multiling_v1|seed123|123|3e-4|0.0|nllb-200-distilled-600M

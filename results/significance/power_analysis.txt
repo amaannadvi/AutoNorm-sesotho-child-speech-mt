@@ -1,0 +1,54 @@
+loading predictions...
+  loaded afri_adapt       3 seeds
+  loaded afri_indom       3 seeds
+  loaded byt5_indom       3 seeds
+  loaded nllb_indom       3 seeds
+  loaded nllb_child4      3 seeds
+  loaded nllb_adapt4      3 seeds
+  loaded afri_tagged      3 seeds
+  loaded afri_untagged    3 seeds
+  3478 sentences, headers agree with recomputation
+
+wrote results\significance\power.csv
+
+variance decomposition (seed vs test set)
+  AfriByT5 - NLLB-200
+  child 4-dir - NLLB-200
+  adult->child - NLLB-200
+  adapt - in-domain
+  AfriByT5 - ByT5
+  tagged - untagged
+wrote results\significance\variance_components.csv
+paired power analysis: alpha=0.05, power=0.8, n_observed=3 seeds, 10000 bootstrap replicates
+
+comparison                   delta     sd    d_z   p(t)  pwr@3  seeds  z-apx  95% CI on seeds      MDE@3
+------------------------------------------------------------------------------------------------------------
+AfriByT5 - NLLB-200          +1.28   0.77   1.67   0.10   0.37      6      3  [2, 34]               2.50
+child 4-dir - NLLB-200       -0.48   0.54  -0.89   0.26   0.15     12     10  [3, 1570]             1.77
+adult->child - NLLB-200      +0.50   1.15   0.43   0.53   0.08     44     42  [3, 11392]            3.77
+adapt - in-domain            +0.30   0.94   0.32   0.63   0.06     78     76  [3, 12456]            3.08
+AfriByT5 - ByT5              +0.15   0.61   0.25   0.70   0.06    124    122  [3, 13047]            1.99
+tagged - untagged            +0.10   0.49   0.20   0.76   0.06    196    194  [3, 21730]            1.60
+
+  seeds = per system, at 80% power, exact noncentral t. CI propagates the
+  chi^2_2 spread on an sd estimated from 3 points -- order of magnitude.
+  z-apx = the normal approximation previously reported; it understates the
+  requirement at small n (3 vs 6 for AfriByT5 - NLLB) and is kept only for
+  traceability. p(t) = retrospective paired t-test over the three seeds.
+  MDE@3 = smallest true difference detectable with 3 seeds.
+  observed effect below its own MDE in 6/6: AfriByT5 - NLLB-200, child 4-dir - NLLB-200, adult->child - NLLB-200, adapt - in-domain, AfriByT5 - ByT5, tagged - untagged
+
+variance of the delta, decomposed (2000 test-set replicates per seed)
+
+comparison                  sd seed  sd test   ratio  seed share of var
+------------------------------------------------------------------------
+AfriByT5 - NLLB-200            0.77     0.42    1.83              77.1%
+child 4-dir - NLLB-200         0.54     0.40    1.36              64.8%
+adult->child - NLLB-200        1.15     0.40    2.92              89.5%
+adapt - in-domain              0.94     0.38    2.50              86.2%
+AfriByT5 - ByT5                0.61     0.37    1.65              73.2%
+tagged - untagged              0.49     0.36    1.37              65.3%
+
+  sd seed = between-seed spread of the delta, test set held fixed.
+  sd test = paired bootstrap over sentences, seed held fixed, mean over seeds.
+  A ratio above 1 means more seeds would help and more test data would not.

@@ -1,0 +1,53 @@
+# NLLB-200-distilled-600M — in-domain (CHILDES) fine-tuning, 3 seeds.
+#
+# The subword contrast to the byte-level models. the project chose ByT5 on the
+# argument that subword tokenizers trained mostly on high-resource languages
+# fragment Sesotho badly; that argument has never been tested against a strong
+# subword baseline. NLLB-200 is the right one — it is a purpose-built
+# multilingual NMT model that already covers Southern Sotho (sot_Latn), so it
+# starts from real Sesotho-English ability rather than a generic pretrained LM.
+#
+# NOT part of the mixture sweep. Trains on data/ (CHILDES) so it compares
+# directly against the in-domain baselines: byt5-base 63.41, afri-byt5-base
+# 63.56 chrF (4-beam, 3-seed means). Overlap-corrected those are 60.29 for afri;
+# see scripts/overlap_analysis.py, since 34.4% of the test split recurs in
+# train/val and the comparison must be like-for-like.
+#
+# LEARNING RATE 3e-4, MEASURED NOT ASSUMED. the design predicted that fine-tuning an
+# already-trained NMT model at ByT5's 3e-4 would wash out its pretrained
+# ability, and set 1e-4 as the prior. A local probe on 2026-08-10 (2 epochs,
+# seed 42, identical otherwise) said the opposite:
+#     5e-5 -> 57.97 | 1e-4 -> 59.95 | 3e-4 -> 61.67  val chrF
+# chrF rose monotonically with LR, so the prior was wrong and 3e-4 wins. Note
+# the probe did not bracket the optimum — 3e-4 was the top of the searched range
+# — so the true best may be higher. Logged as a limitation, not a result.
+#
+# NLLB IS NOT A T5. train.py/evaluate.py detect "nllb" in the model path and
+# switch behaviour: no task prefix, src_lang=sot_Latn / tgt_lang=eng_Latn set
+# before encoding, and forced_bos_token_id=eng_Latn at generation. Without that
+# last one the model emits whatever language it likes and the run is void while
+# still looking healthy.
+#
+# CHECK BEFORE TRUSTING ANY SCORE: the log must contain
+#     NLLB mode: sot_Latn -> eng_Latn (forced_bos=256047), no task prefix
+# and the predictions in results/ must be English.
+#
+# REQUIRES the weights cached in /scratch/$USER/hf_cache — jobs run with
+# TRANSFORMERS_OFFLINE=1, so an uncached model fails at load on every cell.
+#
+# Cost: ~7h/seed measured on an RTX 3060; the L40S is several times faster, so
+# 3 seeds should fit one 12h allocation. If it overruns it will NOT self-requeue
+# — resubmit the same command, completed seeds are
+# skipped and the interrupted one resumes from its checkpoint.
+#
+# Submit:
+#   sbatch \
+#     --export=ALL,MANIFEST=hpc/uct/manifests/nllb_indomain.txt,EVAL_DATA=data,NUM_BEAMS=4 \
+#     hpc/uct/submit_multi.slurm
+#
+# NOTE (Windows): dos2unix this file AND submit_multi.slurm before submitting.
+#
+# MODEL|CONDITION|TRAIN_DATA|RUN_TAG|SEED|LEARNING_RATE|LABEL_SMOOTHING|MODEL_SLUG
+facebook/nllb-200-distilled-600M||data|seed42|42|3e-4|0.0|
+facebook/nllb-200-distilled-600M||data|seed123|123|3e-4|0.0|
+facebook/nllb-200-distilled-600M||data|seed7|7|3e-4|0.0|

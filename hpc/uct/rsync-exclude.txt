@@ -1,0 +1,9 @@
+# Exclude patterns for transferring the project to UCT HPC.
+# Use with:  rsync -av --exclude-from=hpc/uct/rsync-exclude.txt ...
+# These are large, machine-specific, or regenerated on the cluster.
+
+byt5-env/
+outputs/
+.claude/
+__pycache__/
+*.pyc

@@ -1,0 +1,97 @@
+#!/bin/bash
+# =============================================================================
+# CHPC Lengau (lengau.chpc.ac.za) PBS Pro script -- AfriByT5-base Sesotho->English
+# Full training run: scripts/train.py then scripts/evaluate.py
+#
+# Identical to submit_byt5.pbs (in-domain CHILDES, fp32, gpu2001) EXCEPT the
+# model: masakhane/afri-byt5-base instead of google/byt5-base. Run it after the
+# byt5-base job so the two form a bit-comparable ByT5-vs-AfriByT5 comparison
+# WITHIN CHPC (CHPC results are not comparable with UCT/local -- different torch,
+# CUDA, precision). Stage the model first:  chpc/stage_offline.ps1 -Model masakhane/afri-byt5-base
+#
+# Resubmit until training reports completion: train.py auto-resumes from the
+# highest-numbered checkpoint. NOTE (Windows): dos2unix submit_afribyt5.pbs first.
+# =============================================================================
+
+# ----- Job identity -----
+#PBS -N afri_byt5_train
+
+# ----- Queue / project -----
+#PBS -q gpu_1
+#PBS -P YOUR_PROJECT
+
+# ----- Resources (see submit_byt5.pbs for the full rationale) -----
+# Any live gpu200x host works (mounts lustre); 16GB V100 fits afri-byt5-base
+# (byt5-base-sized, 582M) at batch 8 fp32, same as byt5-base.
+#PBS -l select=1:host=gpu2001:ncpus=9:ngpus=1
+#PBS -l walltime=12:00:00
+
+# ----- Email on abort / begin / end -----
+#PBS -m abe
+#PBS -M you@example.com
+
+# ----- Logs (home, not lustre; dir must pre-exist) -----
+#PBS -o /home/YOUR_USER/pbs_logs/
+#PBS -e /home/YOUR_USER/pbs_logs/
+
+set -euo pipefail
+
+# PBS output staging is broken on this cluster; redirect inside the script first.
+mkdir -p "$HOME/pbs_logs"
+exec > "$HOME/pbs_logs/${PBS_JOBNAME}.${PBS_JOBID}.log" 2>&1
+
+WORKDIR=/mnt/lustre/users/$USER/Translation
+if [ ! -d "$WORKDIR" ]; then
+    echo "FATAL: $WORKDIR not visible from $(hostname)." >&2
+    echo "       /mnt/lustre is not mounted on this compute node." >&2
+    echo "       Resubmit pinned to a gpu200x host, or report to CHPC helpdesk." >&2
+    exit 1
+fi
+cd "$WORKDIR"
+mkdir -p logs
+
+# ----- Software modules -----
+module purge
+module load chpc/python/anaconda/3-2024.10.1
+
+# See submit_byt5.pbs: CUDA comes from the wheel, not a module; clear PYTHONPATH.
+unset PYTHONPATH
+
+# ----- Python env (a venv, NOT conda -- do not `conda activate` it) -----
+ENV_PREFIX=/mnt/lustre/users/$USER/envs/byt5
+PY="$ENV_PREFIX/bin/python"
+if [ ! -x "$PY" ]; then
+    echo "ERROR: no interpreter at $PY -- run chpc/setup_env.sh first" >&2
+    exit 1
+fi
+
+# ----- Model: staged directory on lustre (offline; no internet on the cluster) -----
+# Staged by chpc/stage_offline.ps1 -Model masakhane/afri-byt5-base. train.py
+# derives its output dir from the last path segment, so this writes to
+# outputs/afri-byt5-base-finetuned/ and cannot collide with the byt5-base run.
+export MODEL_NAME=/mnt/lustre/users/$USER/models/afri-byt5-base
+if [ ! -d "$MODEL_NAME" ]; then
+    echo "ERROR: $MODEL_NAME not staged. Run chpc/stage_offline.ps1 -Model masakhane/afri-byt5-base first." >&2
+    exit 1
+fi
+
+export HF_HOME=/mnt/lustre/users/$USER/hf_cache
+export TRANSFORMERS_OFFLINE=1
+export HF_DATASETS_OFFLINE=1
+
+# ----- Precision (V100 has no native bf16; fp16 NaNs ByT5) -----
+export PRECISION=fp32
+
+# ----- Diagnostics -----
+echo "Job:         $PBS_JOBNAME ($PBS_JOBID)"
+echo "Host:        $(hostname)"
+echo "Working dir: $(pwd)"
+echo "Model:       $MODEL_NAME"
+nvidia-smi || echo "WARNING: nvidia-smi not available"
+"$PY" -c 'import torch; print("torch", torch.__version__, "| cuda:", torch.cuda.is_available(), "|", torch.cuda.get_device_name(0) if torch.cuda.is_available() else "NO GPU")'
+
+# ----- Run training then evaluation (in-domain CHILDES; default DATA_DIR=data) -----
+"$PY" scripts/train.py
+"$PY" scripts/evaluate.py
+
+echo "Done."

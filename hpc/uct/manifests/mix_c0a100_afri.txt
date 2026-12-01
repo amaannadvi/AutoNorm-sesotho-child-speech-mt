@@ -1,0 +1,39 @@
+# mix_c0a100_afri — mixture sweep cell: 0/100 child:adult BY WORDS, 3 seeds.
+#
+# One cell of the word-budget mixture sweep. This header carries only what
+# you need to submit THIS job correctly.
+#
+# Corpus: data/mix_c0a100
+#   0 child + 273,622 adult source words = 273,622 total
+#   0 child + 12,307 adult pairs = 12,307 total
+#   Built by: python scripts/make_augmented.py --out data/mix_c0a100 --child-frac 0.0
+#
+# SUBSTITUTION, not augmentation: the total word budget is fixed at the CHILDES
+# train split's own 273,607 source words, so this cell trains on the same
+# amount of text as the in-domain baseline and differs ONLY in composition.
+# Every ratio below 100/0 therefore DISCARDS child data — that is the point.
+#
+# Baseline to beat: the 100/0 cell is the existing in-domain '-finetuned' runs,
+# afri-byt5-base 63.56 chrF (4-beam, 3-seed mean). DO NOT rerun it.
+#
+# EVAL_DATA MUST equal TRAIN_DATA. The corpus is CHILDES-derived, so
+# submit_multi.slurm's contamination guard requires it. The mixture's val/test
+# are byte-identical copies of data/val.* and data/test.* (verified by SHA-256 in
+# its SPLIT.md), so scores still compare directly against every other condition.
+#
+# Cost ~2-2.5h/cell, ~6-7.5h for three seeds. Fitting inside one 12h allocation
+# is load-bearing: the self-resubmitting chain does NOT survive a walltime kill.
+# If this job does overrun it stops dead and needs manual
+# resubmission.
+#
+# Submit:
+#   sbatch \
+#     --export=ALL,MANIFEST=hpc/uct/manifests/mix_c0a100_afri.txt,EVAL_DATA=data/mix_c0a100,NUM_BEAMS=4 \
+#     hpc/uct/submit_multi.slurm
+#
+# NOTE (Windows): dos2unix this file AND submit_multi.slurm before submitting.
+#
+# MODEL|CONDITION|TRAIN_DATA|RUN_TAG|SEED|LEARNING_RATE|LABEL_SMOOTHING|MODEL_SLUG
+masakhane/afri-byt5-base|mix-c0a100|data/mix_c0a100|seed42|42|3e-4|0.0|
+masakhane/afri-byt5-base|mix-c0a100|data/mix_c0a100|seed123|123|3e-4|0.0|
+masakhane/afri-byt5-base|mix-c0a100|data/mix_c0a100|seed7|7|3e-4|0.0|

@@ -1,0 +1,7 @@
+comparison,key,seed_pairing,delta_mean,single_seed42_lo,single_seed42_hi,single_width_mean_over_seeds,nested_mean_lo,nested_mean_hi,nested_mean_width,predictive_lo,predictive_hi,predictive_width,width_ratio_nested_over_single,width_ratio_predictive_over_single,nested_p,nested_excludes_zero,predictive_excludes_zero
+AfriByT5 - NLLB-200,afri_vs_nllb,unpaired,1.284,0.963,2.569,1.645,0.395,2.138,1.743,-0.014,2.513,2.528,1.06,1.54,0.007,True,False
+child 4-dir - NLLB-200,child4_vs_nllb,paired,-0.485,-1.577,-0.041,1.554,-1.238,0.319,1.557,-1.489,0.727,2.216,1.0,1.43,0.2098,False,False
+adult->child - NLLB-200,adapt4_vs_nllb,paired,0.499,0.183,1.6,1.521,-0.749,1.625,2.374,-1.392,1.97,3.362,1.56,2.21,0.3978,False,False
+adapt - in-domain,adapt_vs_indom,paired,0.305,-1.523,-0.035,1.478,-0.777,1.264,2.041,-1.327,1.543,2.871,1.38,1.94,0.5432,False,False
+AfriByT5 - ByT5,afri_vs_byt5,paired,0.155,-0.485,0.887,1.446,-0.632,0.96,1.592,-1.044,1.257,2.301,1.1,1.59,0.6732,False,False
+tagged - untagged,tagged_vs_untagged,paired,0.099,-0.633,0.768,1.396,-0.6,0.799,1.399,-0.885,1.123,2.007,1.0,1.44,0.764,False,False

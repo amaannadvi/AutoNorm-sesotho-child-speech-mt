@@ -1,0 +1,70 @@
+# NLLB-200 multi-direction (af<->en<->st), 3 seeds. Trilingual adaptation v1.
+#
+# One model, four training directions, trained simultaneously with per-example
+# NLLB language codes:
+#     sot_Latn->eng_Latn   62,607   Sesotho child speech (Demuth CHILDES)
+#     eng_Latn->sot_Latn   62,607   reversed
+#     afr_Latn->eng_Latn   14,123   Afrikaans child-DIRECTED speech (Southwood)
+#     eng_Latn->afr_Latn   14,123   reversed
+#     total               153,460   data/multiling_v1
+#
+# WHAT THE AFRIKAANS DATA IS, AND IS NOT. The Southwood %eng tier translates the
+# INVESTIGATOR's turns, not the child's: 17,017 of 21,023 investigator utterances
+# are translated against 22 of 12,615 child utterances. So Afrikaans contributes
+# child-DIRECTED speech; there is no Afrikaans child-utterance supervision here
+# and none can be made from 22 pairs. Do not describe the resulting model as
+# child-adapted for Afrikaans. Its Afrikaans side is adult speech addressed to
+# children, which is a different (and easier) register.
+#
+# WHY IT IS STILL WORTH ADDING. Median source length is 6 words, against 4 for
+# Sesotho child speech and 20 for Autshumato. earlier runs found register to be the axis
+# data selection can fix, and earlier runs found same-language ADULT text is worth less
+# per word than child text. This run asks the complementary question: does
+# register-matched text in a DIFFERENT language help, where register-mismatched
+# text in the same language did not? Given the sweep's monotonic decline the
+# prior is "no", which makes a positive result interesting and a null result a
+# clean confirmation.
+#
+# af->st NEEDS NO PIVOT. With af->en and en->st supervision the shared
+# representation supports af->st directly at inference. Evaluate the direct path
+# against an en-pivot baseline; direct is the system, pivot is what it must beat.
+#
+# EVALUATION IS SINGLE-DIRECTION ON PURPOSE. val/test in data/multiling_v1 are
+# copied verbatim from data/ (Sesotho child, sot_Latn->eng_Latn), so scores
+# compare directly with every other run in the project and model selection tracks
+# the target task. Averaging over directions would let a strong af->en mask a
+# weak st->en, which is the one thing this run exists to measure.
+#
+# The baseline to beat is single-direction NLLB in-domain (nllb_indomain.txt),
+# and behind that afri-byt5-base 63.56 / byt5-base 63.41 chrF. Overlap-corrected
+# those are lower -- 34.4% of the test split recurs in train/val, see
+# scripts/overlap_analysis.py -- so compare like with like.
+#
+# REQUIRES MULTILINGUAL=1. Without it train.py reads train.st/train.en, which do
+# not exist here, and the job dies at load. It also aborts if train.srclang or
+# train.tgtlang is missing, and the cache fingerprint includes the flag so a
+# multi-direction run cannot reuse single-direction cached data.
+#
+# Weights must be cached in /scratch/$USER/hf_cache (TRANSFORMERS_OFFLINE=1).
+#
+# LR 3e-4: measured, not assumed. Local probe 2026-08-10, 2 epochs, seed 42 --
+# 5e-5 -> 57.97, 1e-4 -> 59.95, 3e-4 -> 61.67 val chrF. Note 3e-4 was the top of
+# the searched range, so the optimum may be higher.
+#
+# Cost: 153,460 pairs is ~2.5x the single-direction corpus, so budget ~2.5x the
+# per-seed time. Three seeds may not fit one 12h allocation -- if it overruns it
+# will NOT self-requeue; resubmit and completed
+# seeds are skipped while the interrupted one resumes from checkpoint.
+#
+# Submit:
+#   sbatch \
+#     --export=ALL,MANIFEST=hpc/uct/manifests/multiling_v1.txt,EVAL_DATA=data/multiling_v1,NUM_BEAMS=4,MULTILINGUAL=1 \
+#     hpc/uct/submit_multi.slurm
+#
+# NOTE (Windows): dos2unix this file AND submit_multi.slurm before submitting.
+#
+# SEED 7 ONLY — split out to run alongside job 1238827, which processes
+# seeds 42 and 123 and will not reach seed 7 within its 12h walltime.
+#
+# MODEL|CONDITION|TRAIN_DATA|RUN_TAG|SEED|LEARNING_RATE|LABEL_SMOOTHING|MODEL_SLUG
+facebook/nllb-200-distilled-600M|multiling-v1|data/multiling_v1|seed7|7|3e-4|0.0|

@@ -1,0 +1,7 @@
+comparison,key,system_a,system_b,delta_chrf,scores_a,scores_b,violation_ratio,eps_min_a_over_b,eps_min_b_over_a,verdict
+AfriByT5 - NLLB-200,afri_vs_nllb,AfriByT5 in-domain,NLLB-200 in-domain,1.284,64.04 63.69 62.96,62.28 62.00 62.57,0.0,0.0,1.0,A better (strong)
+child 4-dir - NLLB-200,child4_vs_nllb,NLLB child 4-dir,NLLB-200 in-domain,-0.485,61.46 62.14 61.79,62.28 62.00 62.57,1.0,1.0,0.152,B better (strong)
+adult->child - NLLB-200,adapt4_vs_nllb,NLLB adult->child,NLLB-200 in-domain,0.499,63.16 63.41 61.77,62.28 62.00 62.57,0.0039,0.5062,1.0,no claim
+adapt - in-domain,adapt_vs_indom,AfriByT5 adapt,AfriByT5 in-domain,0.305,63.26 64.62 63.73,64.04 63.69 62.96,0.0,0.6272,1.0,no claim
+AfriByT5 - ByT5,afri_vs_byt5,AfriByT5 in-domain,ByT5 in-domain,0.155,64.04 63.69 62.96,63.83 62.96 63.45,0.0,0.7075,1.0,no claim
+tagged - untagged,tagged_vs_untagged,tagged 75/25,untagged 75/25,0.099,61.94 62.00 62.34,61.88 62.37 61.73,0.0033,0.674,1.0,no claim

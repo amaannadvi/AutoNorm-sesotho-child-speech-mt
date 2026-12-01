@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+byt5-env/
+.venv/
+
+# Training outputs, checkpoints and model caches
+outputs/
+hf_cache/
+.cache/
+*.safetensors
+*.pt
+*.bin
+
+# Logs / TensorBoard
+logs/
+*.log
+runs/
+events.out.tfevents.*
+
+# Generated predictions (recreated by scripts/evaluate.py)
+results/test_predictions_*.txt
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

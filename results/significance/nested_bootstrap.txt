@@ -1,0 +1,68 @@
+loading predictions...
+  loaded afri_adapt       3 seeds
+  loaded afri_indom       3 seeds
+  loaded byt5_indom       3 seeds
+  loaded nllb_indom       3 seeds
+  loaded nllb_child4      3 seeds
+  loaded nllb_adapt4      3 seeds
+  loaded afri_tagged      3 seeds
+  loaded afri_untagged    3 seeds
+  3478 sentences; headers and vectorised scorer both verified
+
+  AfriByT5 - NLLB-200
+  child 4-dir - NLLB-200
+  adult->child - NLLB-200
+  adapt - in-domain
+  AfriByT5 - ByT5
+  tagged - untagged
+wrote results\significance\nested_bootstrap.csv
+wrote results\significance\randomisation.csv
+
+bootstrap intervals (95%, 10000 replicates, 3478 sentences)
+
+comparison                   delta  single-seed (s42)    nested, 3-seed mean    predictive, 1 run       x wider
+----------------------------------------------------------------------------------------------------------------
+AfriByT5 - NLLB-200          +1.28  [0.96, 2.57]         [0.40, 2.14]           [-0.01, 2.51]              1.54
+child 4-dir - NLLB-200       -0.48  [-1.58, -0.04]       [-1.24, 0.32]          [-1.49, 0.73]              1.43
+adult->child - NLLB-200      +0.50  [0.18, 1.60]         [-0.75, 1.62]          [-1.39, 1.97]              2.21
+adapt - in-domain            +0.30  [-1.52, -0.04]       [-0.78, 1.26]          [-1.33, 1.54]              1.94
+AfriByT5 - ByT5              +0.15  [-0.48, 0.89]        [-0.63, 0.96]          [-1.04, 1.26]              1.59
+tagged - untagged            +0.10  [-0.63, 0.77]        [-0.60, 0.80]          [-0.89, 1.12]              1.44
+
+  'x wider' = predictive width / mean single-seed width. A value above 1
+  is how much the conventional procedure understates the uncertainty.
+  VERIFY predictive interval wider than single-seed (plan 7.3): PASS (6/6)
+  note: nested-mean is narrower than single-seed for child 4-dir - NLLB-200, tagged - untagged -- expected, see module docstring
+  predictive interval excludes zero: none of the 6
+  nested 3-seed-mean interval excludes zero: AfriByT5 - NLLB-200
+
+approximate randomisation vs paired bootstrap (10000 shuffles)
+
+comparison                   s42 AR   s42 BS  s123 AR  s123 BS    s7 AR    s7 BS  nest AR  nest BS
+--------------------------------------------------------------------------------------------------------------
+AfriByT5 - NLLB-200           0.000    0.000    0.000    0.000    0.347    0.350    0.000    0.007
+child 4-dir - NLLB-200        0.037    0.041    0.725    0.723    0.044    0.048    0.033    0.210
+adult->child - NLLB-200       0.020    0.016    0.000    0.000    0.056    0.053    0.029    0.398
+adapt - in-domain             0.041    0.041    0.014    0.018    0.043    0.044    0.161    0.543
+AfriByT5 - ByT5               0.545    0.549    0.041    0.046    0.215    0.209    0.467    0.673
+tagged - untagged             0.851    0.866    0.273    0.283    0.094    0.101    0.623    0.764
+
+  AR = approximate randomisation, BS = paired bootstrap, both two-sided.
+  Seed-for-seed columns answer the question the report's Table tab:sig asks.
+  nest AR is ANTICONSERVATIVE and is shown only to record the gap: shuffling
+  hypotheses cannot inject seed variance into the null. Use nest BS.
+
+exact paired permutation test over seed labels (all 2^n sign patterns)
+
+comparison                   delta  p (exact)   floor
+------------------------------------------------------
+AfriByT5 - NLLB-200          +1.28      0.250   0.250
+child 4-dir - NLLB-200       -0.48      0.500   0.250
+adult->child - NLLB-200      +0.50      0.500   0.250
+adapt - in-domain            +0.30      0.750   0.250
+AfriByT5 - ByT5              +0.15      0.750   0.250
+tagged - untagged            +0.10      0.750   0.250
+
+  With 3 seeds the smallest attainable p is 2/2^3 = 0.25: the observed sign pattern and its
+  exact reversal always both clear the threshold. No three-seed comparison
+  can reach p < 0.05 by an exact seed-level test, at any effect size.

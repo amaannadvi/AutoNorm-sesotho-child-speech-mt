@@ -1,0 +1,40 @@
+# SEQUENTIAL adult -> child adaptation, both base models, 3 seeds each.
+#
+# Warm-starts from the ALREADY-TRAINED Autshumato checkpoints and continues
+# fine-tuning on the frozen CHILDES split. This is the standard two-stage
+# domain-adaptation recipe and the direct test of the proposal's question
+# "is adult data useful?": compare against in-domain-only training, which is
+# byt5-base 63.41 / afri-byt5-base 63.56 chrF (4-beam, 3-seed means).
+#
+#   adult-only            24-27 chrF   (transfer fails on its own)
+#   in-domain only        ~63 chrF     (the baseline to beat)
+#   adult -> child        ? chrF       (this manifest)
+#
+# Each adaptation seed warm-starts from the adult checkpoint of the SAME seed,
+# so the two stages share a random stream and the comparison is not confounded
+# by which adult model happened to be picked.
+#
+# Field 8 (MODEL_SLUG) is REQUIRED here: MODEL is a local path ending in /best,
+# whose last component is not a usable run name — without it every cell would
+# collapse onto one output directory and one results file.
+#
+# Cost: ~2.7h/cell (child-sized corpus) x 6 = ~16h, so ~2 allocations. Cheapest
+# of the augmentation experiments because the adult stage is already paid for.
+#
+# NOTE: byt5-base seed123's adult run (job 1179997) may still be training. Its
+# cell aborts harmlessly if outputs/byt5-base-ft-autshumato-seed123/best does
+# not exist yet, and the self-resubmitting chain picks it up on a later
+# link once the adult job finishes.
+#
+# Submit:
+#   sbatch --exclude=srvrocgpu014 \
+#     --export=ALL,MANIFEST=hpc/uct/manifests/adapt_seq.txt,EVAL_DATA=data,NUM_BEAMS=4 \
+#     hpc/uct/submit_multi.slurm
+#
+# MODEL|CONDITION|TRAIN_DATA|RUN_TAG|SEED|LEARNING_RATE|LABEL_SMOOTHING|MODEL_SLUG
+outputs/byt5-base-ft-autshumato-seed42/best|adapt-autshumato|data|seed42|42|3e-4|0.0|byt5-base
+outputs/byt5-base-ft-autshumato-seed7/best|adapt-autshumato|data|seed7|7|3e-4|0.0|byt5-base
+outputs/byt5-base-ft-autshumato-seed123/best|adapt-autshumato|data|seed123|123|3e-4|0.0|byt5-base
+outputs/afri-byt5-base-ft-autshumato-seed42/best|adapt-autshumato|data|seed42|42|3e-4|0.0|afri-byt5-base
+outputs/afri-byt5-base-ft-autshumato-seed7/best|adapt-autshumato|data|seed7|7|3e-4|0.0|afri-byt5-base
+outputs/afri-byt5-base-ft-autshumato-seed123/best|adapt-autshumato|data|seed123|123|3e-4|0.0|afri-byt5-base

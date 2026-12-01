@@ -1,0 +1,2 @@
+# 1-cell pipeline validation; submit with SMOKE_TEST=1 in --export
+google/byt5-base||data|smoke|42|3e-4|0.0

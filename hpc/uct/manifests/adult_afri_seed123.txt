@@ -1,0 +1,4 @@
+# afri-byt5-base adult->child (Autshumato), seed 123 -- replicate 2 of 3.
+# afri adult seed42 ran 11:31 against a 12 h walltime -- the tightest cell in the
+# matrix. If this is killed, resubmit the same command: it auto-resumes.
+masakhane/afri-byt5-base|ft-autshumato|data/autshumato|seed123|123|3e-4|0.0

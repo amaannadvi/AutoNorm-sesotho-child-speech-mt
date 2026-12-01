@@ -1,0 +1,2 @@
+# byt5-base adult->child (Autshumato), seed 7 -- replicate 3 of 3.
+google/byt5-base|ft-autshumato|data/autshumato|seed7|7|3e-4|0.0

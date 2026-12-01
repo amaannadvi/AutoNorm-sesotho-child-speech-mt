@@ -1,0 +1,32 @@
+# Demo examples for local/translate.py — verified Sesotho -> English pairs.
+#
+# Source: the held-out test set (data/test.st / data/test.en). The English side
+# is the human reference translation, and the model was NEVER trained on the
+# test set — so these are both verified AND genuinely unseen by the model.
+#
+# The Sesotho lines (without the English) are in local/demo_examples.st, ready
+# to feed the demo:
+#
+#     byt5-env\Scripts\python.exe local\translate.py --file local\demo_examples.st
+#
+# Compare the demo's EN: output against the verified reference below. This is
+# spontaneous spoken Sesotho, so some references are colloquial/telegraphic;
+# that is the real data the model was trained and scored on.
+#
+# Format:  ST (Sesotho input)  =>  EN (verified human reference)
+
+ke ntate wa ka .                    => It is my father
+bua le mami wa ka .                 => Talk to your mami
+ha re ye lapeng kwana .             => Let us go home over there
+o batla ho rwabala .                => You want to sleep
+u wa utlwa ?                        => Do you hear ?
+tlo rwale seeta .                   => Come put on the shoe
+o etsa jwang ?                      => What is he doing ?
+lebidi ke lane .                    => Here is the wheel
+haeno ke kae ?                      => Your home is where ?
+ke ea o tsia nna .                  => I am leaving you
+Mololo o etsang ?                   => Mololo you are doing what ?
+ke koloi jwale ?                    => It's a lorry now ?
+ako behe pampiri ena ya ka .        => Please put away this paper of mine
+Hleso tlo le mokotlana wane wa ka . => Hleso bring that bag of mine
+Neuoe o phinyetsang ?               => Neuoe why are you farting ?

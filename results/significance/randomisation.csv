@@ -1,0 +1,7 @@
+comparison,key,delta_mean,delta_seed42,ar_p_seed42,boot_p_seed42,delta_seed123,ar_p_seed123,boot_p_seed123,delta_seed7,ar_p_seed7,boot_p_seed7,ar_p_nested,boot_p_nested,perm_p_seedlevel,perm_p_floor
+AfriByT5 - NLLB-200,afri_vs_nllb,1.284,1.762,0.0001,0.0,1.691,0.0002,0.0004,0.399,0.3475,0.35,0.0001,0.007,0.25,0.25
+child 4-dir - NLLB-200,child4_vs_nllb,-0.485,-0.825,0.0372,0.0408,0.142,0.7245,0.723,-0.773,0.0445,0.0484,0.0325,0.2098,0.5,0.25
+adult->child - NLLB-200,adapt4_vs_nllb,0.499,0.881,0.0196,0.0158,1.412,0.0001,0.0002,-0.797,0.0555,0.053,0.0291,0.3978,0.5,0.25
+adapt - in-domain,adapt_vs_indom,0.305,-0.781,0.041,0.041,0.933,0.0144,0.0184,0.762,0.0434,0.0444,0.1611,0.5432,0.75,0.25
+AfriByT5 - ByT5,afri_vs_byt5,0.155,0.212,0.5451,0.5486,0.736,0.0412,0.0456,-0.481,0.2146,0.2092,0.4673,0.6732,0.75,0.25
+tagged - untagged,tagged_vs_untagged,0.099,0.067,0.851,0.8658,-0.376,0.2728,0.2832,0.606,0.0939,0.1006,0.6233,0.764,0.75,0.25

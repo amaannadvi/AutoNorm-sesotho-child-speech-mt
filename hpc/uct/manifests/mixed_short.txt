@@ -1,0 +1,42 @@
+# AUGMENTED (child + short adult) — byt5-base and afri-byt5-base, 3 seeds each.
+#
+# Corpus: data/mixed_short, built by
+#   python scripts/make_augmented.py --out data/mixed_short --max-adult-len 10 --ratio 0.5
+#
+# 62,607 CHILDES train pairs + all 30,492 Autshumato pairs whose BOTH sides are
+# <=10 words (18.3% of the adult corpus) = 93,099 pairs, child 67.2% of the pool.
+#
+# Rationale: adult-only training reaches ~24-27 chrF vs ~63 in-domain, and the
+# corpora differ on two axes — register (median 4 vs 20 words) and vocabulary
+# (adult covers 88% of child TOKENS but only 27% of child TYPES). The length
+# filter closes the register gap, which is the axis data selection can fix, and
+# keeps cost at ~1.9x the child-only corpus instead of 16x for the full mixture.
+#
+# Eval: data/mixed_short's own val/test, which are BYTE-IDENTICAL copies of
+# data/val.* and data/test.* — so scores compare directly with the in-domain
+# baseline (byt5-base 63.41, afri-byt5-base 63.56 chrF, 4-beam 3-seed means) while
+# satisfying submit_multi.slurm's contamination guard. Only the child TRAIN
+# split is mixed in; the adult data adds 0.0% new test-train overlap.
+#
+# Decode: NUM_BEAMS=4 — the whole matrix is 4-beam and it is the validated
+# optimum. Do NOT use NUM_BEAMS=1: the 07-28 sweep that recommended greedy was
+# confounded (it forced early_stopping=True on beam rows, which evaluate.py never
+# does), and the full-test re-eval (job 1128491) showed greedy LOSES on all 11
+# cells — by 1.84 chrF on the adult cells. The corrected sweep (job 1177735)
+# agrees: beams 4/5/8 are identical within 0.02 chrF and length_penalty is inert.
+#
+# Cost: ~5.2h/cell x 6 cells ~= 31h, so this needs ~3 allocations. The job now
+# resubmits itself until every cell has results.
+#
+# Submit:
+#   sbatch --exclude=srvrocgpu014 \
+#     --export=ALL,MANIFEST=hpc/uct/manifests/mixed_short.txt,EVAL_DATA=data/mixed_short,NUM_BEAMS=4 \
+#     hpc/uct/submit_multi.slurm
+#
+# MODEL|CONDITION|TRAIN_DATA|RUN_TAG|SEED|LEARNING_RATE|LABEL_SMOOTHING|MODEL_SLUG
+google/byt5-base|mixed-short|data/mixed_short|seed42|42|3e-4|0.0|
+google/byt5-base|mixed-short|data/mixed_short|seed123|123|3e-4|0.0|
+google/byt5-base|mixed-short|data/mixed_short|seed7|7|3e-4|0.0|
+masakhane/afri-byt5-base|mixed-short|data/mixed_short|seed42|42|3e-4|0.0|
+masakhane/afri-byt5-base|mixed-short|data/mixed_short|seed123|123|3e-4|0.0|
+masakhane/afri-byt5-base|mixed-short|data/mixed_short|seed7|7|3e-4|0.0|

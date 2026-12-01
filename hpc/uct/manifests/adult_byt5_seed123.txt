@@ -1,0 +1,4 @@
+# byt5-base adult->child (Autshumato), seed 123 -- replicate 2 of 3.
+# One cell per job on purpose: adult seed42 took 9:38 against a 12 h walltime,
+# so two adult cells in one allocation would be killed mid-second-cell.
+google/byt5-base|ft-autshumato|data/autshumato|seed123|123|3e-4|0.0
